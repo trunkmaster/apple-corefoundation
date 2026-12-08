@@ -11,6 +11,7 @@
 
 #include "CFInternal.h"
 #include <CoreFoundation/CFPriv.h>
+#include "ForSwiftFoundationOnly.h"
 #if TARGET_OS_MAC
     #include <stdlib.h>
     #include <sys/stat.h>
@@ -1622,7 +1623,8 @@ CF_PRIVATE int asprintf(char **ret, const char *format, ...) {
 
 #endif
 
-#if DEPLOYMENT_RUNTIME_SWIFT
+// #if DEPLOYMENT_RUNTIME_SWIFT
+#if defined(__linux__) || defined(__FreeBSD__)
 #include <fcntl.h>
 
 extern void swift_retain(void *);
