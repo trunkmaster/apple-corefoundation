@@ -1623,8 +1623,7 @@ CF_PRIVATE int asprintf(char **ret, const char *format, ...) {
 
 #endif
 
-// #if DEPLOYMENT_RUNTIME_SWIFT
-#if defined(__linux__) || defined(__FreeBSD__)
+#if DEPLOYMENT_RUNTIME_SWIFT
 #include <fcntl.h>
 
 extern void swift_retain(void *);
@@ -1642,34 +1641,34 @@ __stdcall
 #endif
 static void _CFThreadSpecificDestructor(void *ctx) {
 #if TARGET_OS_WIN32
-    _CFThreadSpecificData *data = (_CFThreadSpecificData *)ctx;
-    FlsSetValue(data->key, NULL);
-    swift_release(data->value);
-    free(data);
+   _CFThreadSpecificData *data = (_CFThreadSpecificData *)ctx;
+   FlsSetValue(data->key, NULL);
+   swift_release(data->value);
+   free(data);
 #else
-    swift_release(ctx);
+   swift_release(ctx);
 #endif
 }
 
 _CFThreadSpecificKey _CFThreadSpecificKeyCreate() {
-    _CFThreadSpecificKey key;
+   _CFThreadSpecificKey key;
 #if TARGET_OS_WIN32
-    key = FlsAlloc(_CFThreadSpecificDestructor);
+   key = FlsAlloc(_CFThreadSpecificDestructor);
 #else
-    pthread_key_create(&key, &_CFThreadSpecificDestructor);
+   pthread_key_create(&key, &_CFThreadSpecificDestructor);
 #endif
-    return key;
+   return key;
 }
 
 CFTypeRef _Nullable _CFThreadSpecificGet(_CFThreadSpecificKey key) {
 #if TARGET_OS_WIN32
-    _CFThreadSpecificData *data = (_CFThreadSpecificData *)FlsGetValue(key);
-    if (data == NULL) {
-        return NULL;
-    }
-    return data->value;
+   _CFThreadSpecificData *data = (_CFThreadSpecificData *)FlsGetValue(key);
+   if (data == NULL) {
+       return NULL;
+   }
+   return data->value;
 #else
-    return (CFTypeRef)pthread_getspecific(key);
+   return (CFTypeRef)pthread_getspecific(key);
 #endif
 }
 
@@ -1702,7 +1701,9 @@ void _CFThreadSpecificSet(_CFThreadSpecificKey key, CFTypeRef _Nullable value) {
     }
 #endif
 }
+#endif
 
+#if defined(__linux__) || defined(__FreeBSD__)
 _CFThreadRef _CFThreadCreate(const _CFThreadAttributes attrs, void *_Nullable (* _Nonnull startfn)(void *_Nullable), void *_CF_RESTRICT _Nullable context) {
 #if TARGET_OS_WIN32
     DWORD dwCreationFlags = 0;
@@ -1847,6 +1848,9 @@ CF_CROSS_PLATFORM_EXPORT void *_CFReallocf(void *ptr, size_t size) {
     return reallocf(ptr, size);
 #endif
 }
+#endif
+
+#if DEPLOYMENT_RUNTIME_SWIFT
 
 #if TARGET_OS_ANDROID
 
@@ -2216,6 +2220,6 @@ CF_EXPORT int _CFPosixSpawn(pid_t *_CF_RESTRICT pid, const char *_CF_RESTRICT pa
   return posix_spawn(pid, path, (posix_spawn_file_actions_t *)file_actions, (posix_spawnattr_t *)attrp, argv, envp);
 }
 
-#endif
+#endif // TARGET_OS_ANDROID
 
-#endif
+#endif // DEPLOYMENT_RUNTIME_SWIFT
